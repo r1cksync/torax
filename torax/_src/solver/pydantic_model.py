@@ -13,9 +13,11 @@
 # limitations under the License.
 
 """Pydantic config for Solver."""
+
 import abc
 import functools
 from typing import Annotated, Any, Literal
+import warnings
 
 import pydantic
 from torax._src import models as models_lib
@@ -83,6 +85,9 @@ class BaseSolver(torax_pydantic.BaseModelFrozen, abc.ABC):
   fixed_point_termination_criterion: Annotated[
       Literal['tolerance', 'max_iterations'], torax_pydantic.JAX_STATIC
   ] = 'max_iterations'
+  fixed_point_sufficient_decrease: torax_pydantic.UnitInterval = 0.5
+  use_backtracking: Annotated[bool, torax_pydantic.JAX_STATIC] = True
+  delta_reduction_factor: float = 0.5
 
   @property
   @abc.abstractmethod
@@ -132,6 +137,9 @@ class LinearThetaMethod(BaseSolver):
         fixed_point_atol=self.fixed_point_atol,
         fixed_point_rtol=self.fixed_point_rtol,
         fixed_point_termination_criterion=self.fixed_point_termination_criterion,
+        fixed_point_sufficient_decrease=self.fixed_point_sufficient_decrease,
+        use_backtracking=self.use_backtracking,
+        delta_reduction_factor=self.delta_reduction_factor,
     )
 
   def build_solver(
@@ -169,8 +177,19 @@ class NewtonRaphsonThetaMethod(BaseSolver):
   n_max_iterations: pydantic.NonNegativeInt = 30
   residual_tol: float = 1e-5
   residual_coarse_tol: float = 1e-2
-  delta_reduction_factor: float = 0.5
   tau_min: float = 0.01
+
+  @pydantic.model_validator(mode='before')
+  @classmethod
+  def enforce_backtracking(cls, data: Any) -> Any:
+    if isinstance(data, dict) and 'use_backtracking' in data:
+      if not data['use_backtracking']:
+        warnings.warn(
+            'use_backtracking is always True for Newton-Raphson solver. '
+            'Ignoring user setting of False.'
+        )
+        data['use_backtracking'] = True
+    return data
 
   @functools.cached_property
   def build_runtime_params(
@@ -196,6 +215,8 @@ class NewtonRaphsonThetaMethod(BaseSolver):
         fixed_point_atol=self.fixed_point_atol,
         fixed_point_rtol=self.fixed_point_rtol,
         fixed_point_termination_criterion=self.fixed_point_termination_criterion,
+        fixed_point_sufficient_decrease=self.fixed_point_sufficient_decrease,
+        use_backtracking=self.use_backtracking,
     )
 
   def build_solver(
@@ -246,6 +267,9 @@ class OptimizerThetaMethod(BaseSolver):
         fixed_point_atol=self.fixed_point_atol,
         fixed_point_rtol=self.fixed_point_rtol,
         fixed_point_termination_criterion=self.fixed_point_termination_criterion,
+        fixed_point_sufficient_decrease=self.fixed_point_sufficient_decrease,
+        use_backtracking=self.use_backtracking,
+        delta_reduction_factor=self.delta_reduction_factor,
     )
 
   def build_solver(

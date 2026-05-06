@@ -2342,6 +2342,13 @@ specific solver are defined in the relevant section below.
   Termination criterion for the fixed-point iterations in the predictor-corrector solver.
   Must be either 'tolerance' (exit when tolerances are met) or 'max_iterations' (always run for the specified number of iterations).
 
+``use_backtracking`` (bool [default = True])
+  Enables backtracking linesearch to improve stability. Can be used with any
+  solver. For the Newton-Raphson solver, this option is always enforced as True.
+
+``delta_reduction_factor`` (float [default = 0.5])
+  Factor by which the step size is reduced during backtracking.
+
 ``use_pereverzev`` (bool [default = False])
   Use Pereverzev-Corrigan terms in the heat and particle flux when using the
   linear solver. Critical for stable calculation of stiff transport, at the cost
